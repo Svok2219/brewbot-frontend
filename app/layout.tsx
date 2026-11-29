@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'Open a BrewBot device QR link to view its location-specific drink menu.',
   generator: 'v0.app',
   icons: {
-    icon: [{ url: '/brewbot-logo.png', type: 'image/png' }],
+    icon: [{ url: '/brewbot-icon.svg', type: 'image/svg+xml' }],
     apple: [{ url: '/brewbot-logo.png', type: 'image/png' }],
   },
 }

@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation"
-import { DEFAULT_DEVICE_PATH } from "@/lib/device-routes"
+import { notFound } from "next/navigation"
 
 export default function Home() {
-  redirect(DEFAULT_DEVICE_PATH)
+  notFound()
 }
