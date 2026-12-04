@@ -29,6 +29,7 @@ type AdminOrder = {
   status: string
   amountPaisa: number
   paymentReference: string | null
+  paymentMethod: "eps" | "wallet"
   deviceId: string | null
   locationName: string | null
 }
@@ -72,7 +73,7 @@ function toOrderRow(order: AdminOrder): Order {
     id: order.id,
     time: new Intl.DateTimeFormat("en-BD", { dateStyle: "medium", timeStyle: "short" }).format(new Date(order.createdAt)),
     item: order.productName,
-    payment: "EPS",
+    payment: order.paymentMethod === "wallet" ? "BrewBot wallet" : "EPS",
     total: `Tk ${(order.amountPaisa / 100).toFixed(2)}`,
     status: order.status.charAt(0).toUpperCase() + order.status.slice(1),
   }
@@ -340,7 +341,6 @@ function AdvertisementEditor({
     onFeedback("")
 
     const formData = new FormData()
-    formData.set("deviceId", deviceId)
     formData.set("headline", headline)
     formData.set("supportingText", campaignCopy)
     formData.set("targetUrl", targetUrl)
@@ -348,8 +348,8 @@ function AdvertisementEditor({
     if (pendingArtwork) formData.set("artwork", pendingArtwork)
 
     try {
-      const response = await fetch("/api/admin/campaign", { method: "PUT", body: formData })
-      const result = await response.json() as { campaign?: BrewbotCampaign; error?: string }
+      const response = await fetch(campaignUrl, { method: "PUT", body: formData })
+      const result = await response.json() as { campaign?: BrewbotCampaign; error?: string; warning?: string | null }
       if (!response.ok || !result.campaign) throw new Error(result.error ?? "Campaign could not be saved.")
       setTargetUrl(result.campaign.targetUrl ?? "")
       setArtworkUrl(result.campaign.artworkUrl ?? "")
@@ -357,7 +357,7 @@ function AdvertisementEditor({
       setPendingArtwork(null)
       await mutate({ campaign: result.campaign }, false)
       setIsDirty(false)
-      onFeedback("Campaign saved. Storefronts refresh the live content within seconds.")
+      onFeedback(result.warning ?? "Campaign saved for this device.")
     } catch (saveError) {
       onFeedback(saveError instanceof Error ? saveError.message : "Campaign could not be saved.")
     } finally {

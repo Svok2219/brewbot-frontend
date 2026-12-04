@@ -1,8 +1,6 @@
 import Link from "next/link"
-import { eq } from "drizzle-orm"
 import { CheckoutSuccessCountdown } from "@/components/checkout-success-countdown"
-import { db } from "@/lib/db"
-import { devices, paymentAttempts } from "@/lib/db/schema"
+import { getPaymentResult } from "@/lib/backend"
 
 const resultReferencePattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const deviceIdPattern = /^[A-Z0-9_-]{1,64}$/
@@ -14,44 +12,12 @@ export default async function CheckoutResultPage({
 }) {
   const query = await searchParams
   const reference = typeof query.ref === "string" ? query.ref : ""
-  let attempt: {
-    status: "pending" | "paid" | "failed" | "cancelled"
-    productName: string
-    amountPaisa: number
-    paymentMethod: "eps" | "wallet"
-    deviceId: string | null
-    universityName: string | null
-    locationName: string | null
-    customerOrderId: string
-    epsTransactionId: string | null
-    paidAt: Date | null
-    updatedAt: Date
-    createdAt: Date
-  } | null = null
+  let attempt: Awaited<ReturnType<typeof getPaymentResult>> = null
   let storageReady = true
 
   if (resultReferencePattern.test(reference)) {
     try {
-      const [storedAttempt] = await db.select({
-        status: paymentAttempts.status,
-        productName: paymentAttempts.productName,
-        amountPaisa: paymentAttempts.amountPaisa,
-        paymentMethod: paymentAttempts.paymentMethod,
-        deviceId: paymentAttempts.deviceId,
-        universityName: devices.universityName,
-        locationName: devices.locationName,
-        customerOrderId: paymentAttempts.customerOrderId,
-        epsTransactionId: paymentAttempts.epsTransactionId,
-        paidAt: paymentAttempts.paidAt,
-        updatedAt: paymentAttempts.updatedAt,
-        createdAt: paymentAttempts.createdAt,
-      })
-        .from(paymentAttempts)
-        .leftJoin(devices, eq(paymentAttempts.deviceId, devices.deviceId))
-        .where(eq(paymentAttempts.resultToken, reference))
-        .limit(1)
-
-      attempt = storedAttempt ?? null
+      attempt = await getPaymentResult(reference)
     } catch {
       storageReady = false
     }
@@ -76,7 +42,8 @@ export default async function CheckoutResultPage({
   const homePath = attempt?.deviceId && deviceIdPattern.test(attempt.deviceId)
     ? `/${encodeURIComponent(attempt.deviceId)}`
     : "/"
-  const confirmationTime = attempt?.paidAt ?? attempt?.updatedAt ?? attempt?.createdAt
+  const timestamp = attempt?.paidAt ?? attempt?.updatedAt ?? attempt?.createdAt
+  const confirmationTime = timestamp ? new Date(timestamp) : null
   const expiresAt = attempt?.status === "paid" && confirmationTime
     ? confirmationTime.getTime() + 60_000
     : null

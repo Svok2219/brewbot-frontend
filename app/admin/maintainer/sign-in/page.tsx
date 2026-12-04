@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation"
 import { MaintainerSignIn } from "@/components/maintainer-sign-in"
-import { getMaintainerUser } from "@/lib/maintainer-auth"
+import { getMaintainerDevice } from "@/lib/backend"
 
 export const dynamic = "force-dynamic"
 
 export default async function MaintainerSignInPage() {
-  if (await getMaintainerUser()) redirect("/admin/maintainer")
+  if (await getMaintainerDevice()) redirect("/admin/maintainer")
   return <MaintainerSignIn />
 }

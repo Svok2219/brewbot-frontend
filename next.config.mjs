@@ -1,3 +1,5 @@
+import { backendOrigin } from "./lib/backend-origin.mjs"
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   typescript: {
@@ -5,6 +7,9 @@ const nextConfig = {
   },
   images: {
     unoptimized: true,
+  },
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${backendOrigin}/api/:path*` }]
   },
   async headers() {
     return [
