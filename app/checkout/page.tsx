@@ -1,5 +1,5 @@
+import { getBrewbotProduct } from "@/lib/backend"
 import { CheckoutScreen } from "@/components/checkout-screen"
-import { getBrewbotProduct } from "@/lib/products"
 
 type CheckoutPageProps = {
   searchParams: Promise<{ product?: string; deviceId?: string }>

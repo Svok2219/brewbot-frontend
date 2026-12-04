@@ -1,6 +1,6 @@
+import { getMaintainerUser } from "@/lib/backend"
 import { redirect } from "next/navigation"
 import { MaintainerSignIn } from "@/components/maintainer-sign-in"
-import { getMaintainerUser } from "@/lib/maintainer-auth"
 
 export const dynamic = "force-dynamic"
 

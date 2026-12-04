@@ -1,9 +1,7 @@
+import { getAdminAccess, getAllProducts, getActiveCampaign } from "@/lib/backend"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { OwnerAdmin } from "@/components/owner-admin"
-import { getAdminAccess } from "@/lib/admin-auth"
-import { getAllProducts } from "@/lib/products"
-import { getActiveCampaign } from "@/lib/campaigns"
 
 export const dynamic = "force-dynamic"
 

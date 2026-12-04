@@ -5,8 +5,8 @@ import { type FormEvent, useState } from "react"
 import useSWR from "swr"
 import { ArrowLeft, ArrowRight, CheckCircle2, CircleAlert, UserRoundPlus, WalletCards } from "lucide-react"
 import { BrewBotLogo } from "@/components/brewbot-logo"
-import { submitRfidRegistration, type RfidRegistrationResult } from "@/lib/rfid-registration-action"
 
+type RfidRegistrationResult = "saved" | "duplicate" | "invalid" | "unavailable"
 type RechargeStep = "lookup" | "register"
 type RfidAccount = { id: string; userName: string; cardId: string; walletBalancePaisa: number }
 type AccountResponse = { account?: RfidAccount; status?: string; error?: string }
@@ -58,7 +58,13 @@ export function RechargeFlow({ backHref, deviceId, resultToken }: { backHref: st
     setRegistrationStatus(null)
     setIsSubmitting(true)
     try {
-      const result = await submitRfidRegistration({ deviceId, userName, cardHex })
+      const response = await fetch("/api/rfid/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId, userName, cardHex }),
+      })
+      if (!response.ok) throw new Error("RFID registration is temporarily unavailable.")
+      const { result } = await response.json() as { result: RfidRegistrationResult }
       setRegistrationStatus(result)
       if (result === "saved") {
         setUserName("")

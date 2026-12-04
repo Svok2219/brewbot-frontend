@@ -1,8 +1,6 @@
+import { getActiveDevice, getActiveProducts, getActiveCampaign } from "@/lib/backend"
 import { notFound } from "next/navigation"
 import { DeviceStorefront } from "@/components/device-storefront"
-import { getActiveDevice } from "@/lib/device-registry"
-import { getActiveProducts } from "@/lib/products"
-import { getActiveCampaign } from "@/lib/campaigns"
 
 export const dynamic = "force-dynamic"
 

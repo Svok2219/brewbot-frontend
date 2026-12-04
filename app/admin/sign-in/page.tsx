@@ -1,6 +1,6 @@
+import { getAdminUser } from "@/lib/backend"
 import { redirect } from "next/navigation"
 import { AdminSignIn } from "@/components/admin-sign-in"
-import { getAdminUser } from "@/lib/admin-auth"
 
 export const dynamic = "force-dynamic"
 

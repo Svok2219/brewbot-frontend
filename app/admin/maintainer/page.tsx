@@ -1,7 +1,7 @@
+import { getMaintainerUser } from "@/lib/backend"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { MaintainerAdmin } from "@/components/maintainer-admin"
-import { getMaintainerUser } from "@/lib/maintainer-auth"
 
 export const metadata: Metadata = {
   title: "Device maintainer | BrewBot",
