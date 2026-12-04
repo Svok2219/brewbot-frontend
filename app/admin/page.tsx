@@ -1,4 +1,4 @@
-import { getAdminAccess, getAllProducts, getActiveCampaign } from "@/lib/backend"
+import { getAdminAccess, getAllProducts } from "@/lib/backend"
 import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { OwnerAdmin } from "@/components/owner-admin"
@@ -13,6 +13,6 @@ export const metadata: Metadata = {
 export default async function AdminPage() {
   const { authorized } = await getAdminAccess()
   if (!authorized) redirect("/admin/sign-in")
-  const [products, campaign] = await Promise.all([getAllProducts(), getActiveCampaign()])
-  return <OwnerAdmin initialProducts={products} initialCampaign={campaign} />
+  const products = await getAllProducts()
+  return <OwnerAdmin initialProducts={products} />
 }

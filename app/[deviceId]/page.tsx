@@ -14,7 +14,7 @@ export default async function DevicePage({ params }: DevicePageProps) {
 
   if (!device) notFound()
 
-  const [products, campaign] = await Promise.all([getActiveProducts(), getActiveCampaign()])
+  const [products, campaign] = await Promise.all([getActiveProducts(deviceId), getActiveCampaign(deviceId)])
 
   return (
     <DeviceStorefront

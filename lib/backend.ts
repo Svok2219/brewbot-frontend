@@ -34,21 +34,22 @@ export async function getActiveDevice(deviceId: string) {
   return (await backend<{ device: Device | null }>(`/devices/${encodeURIComponent(deviceId)}`)).device
 }
 
-export async function getActiveProducts() {
-  return (await backend<{ products: BrewbotProduct[] }>("/products")).products
+export async function getActiveProducts(deviceId: string) {
+  return (await backend<{ products: BrewbotProduct[] }>(`/products?deviceId=${encodeURIComponent(deviceId)}`)).products
 }
 
 export async function getAllProducts() {
   return (await backend<{ products: BrewbotProduct[] }>("/admin/products", true)).products
 }
 
-export async function getBrewbotProduct(productId: unknown) {
-  if (typeof productId !== "string" || !productId) return null
-  return (await backend<{ product: BrewbotProduct | null }>(`/products/${encodeURIComponent(productId)}`)).product
+export async function getBrewbotProduct(productId: unknown, deviceId: unknown) {
+  if (typeof productId !== "string" || !productId || typeof deviceId !== "string" || !/^[A-Z0-9_-]{1,64}$/.test(deviceId)) return null
+  const path = `/products/${encodeURIComponent(productId)}?deviceId=${encodeURIComponent(deviceId)}`
+  return (await backend<{ product: BrewbotProduct | null }>(path)).product
 }
 
-export async function getActiveCampaign() {
-  return (await backend<{ campaign: BrewbotCampaign | null }>("/campaign")).campaign
+export async function getActiveCampaign(deviceId: string) {
+  return (await backend<{ campaign: BrewbotCampaign | null }>(`/campaign?deviceId=${encodeURIComponent(deviceId)}`)).campaign
 }
 
 export async function getAdminAccess() {

@@ -806,9 +806,9 @@ a { color: inherit; text-decoration: none; }
 .ops-product-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px; margin-top: 14px; padding: 13px; border: 1px solid var(--ops-line); border-radius: 9px; background: #fafbf9; }
 .ops-product-form-heading { display: flex; align-items: center; justify-content: space-between; grid-column: 1 / -1; font-size: 11px; }
 .ops-product-form label { display: flex; flex-direction: column; gap: 5px; color: #657369; font-size: 9px; font-weight: 600; }
-.ops-product-form input:not([type="checkbox"]), .ops-product-form textarea { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #dfe6df; border-radius: 7px; background: #fff; color: #26372b; font: inherit; font-size: 10px; }
+.ops-product-form input:not([type="checkbox"]), .ops-product-form select, .ops-product-form textarea { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #dfe6df; border-radius: 7px; background: #fff; color: #26372b; font: inherit; font-size: 10px; }
 .ops-product-form textarea { resize: vertical; }
-.ops-product-form input:focus, .ops-product-form textarea:focus { outline: 2px solid #a8c8ab; outline-offset: 1px; }
+.ops-product-form input:focus, .ops-product-form select:focus, .ops-product-form textarea:focus { outline: 2px solid #a8c8ab; outline-offset: 1px; }
 .ops-product-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ops-product-active { flex-direction: row !important; align-items: center; }
 .ops-product-active input { accent-color: #28583a; }
@@ -827,8 +827,8 @@ a { color: inherit; text-decoration: none; }
 .ops-icon-action svg { width: 13px; height: 13px; }
 .ops-product-edit { display: grid; flex: 1; grid-template-columns: minmax(0, 1fr) 120px; gap: 8px; }
 .ops-product-edit label, .ops-ad-form label, .ops-rfid-form label { display: flex; flex-direction: column; gap: 5px; color: #657369; font-size: 9px; font-weight: 600; }
-.ops-product-edit input, .ops-ad-form input, .ops-ad-form textarea, .ops-rfid-form input { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #dfe6df; border-radius: 7px; background: #fff; color: #26372b; font: inherit; font-size: 10px; }
-.ops-product-edit input:focus, .ops-ad-form input:focus, .ops-ad-form textarea:focus, .ops-rfid-form input:focus { outline: 2px solid #a8c8ab; outline-offset: 1px; }
+.ops-product-edit input, .ops-ad-form input, .ops-ad-form select, .ops-ad-form textarea, .ops-rfid-form input { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #dfe6df; border-radius: 7px; background: #fff; color: #26372b; font: inherit; font-size: 10px; }
+.ops-product-edit input:focus, .ops-ad-form input:focus, .ops-ad-form select:focus, .ops-ad-form textarea:focus, .ops-rfid-form input:focus { outline: 2px solid #a8c8ab; outline-offset: 1px; }
 .ops-edit-actions { display: flex; grid-column: 1 / -1; gap: 7px; }
 .ops-full-field { grid-column: 1 / -1; }
 .ops-file-feedback { grid-column: 1 / -1; margin: 0; color: #96604f; font-size: 9px; }

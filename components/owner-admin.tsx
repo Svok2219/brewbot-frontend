@@ -63,7 +63,7 @@ function toOrderRow(order: AdminOrder): Order {
   }
 }
 
-export function OwnerAdmin({ initialProducts, initialCampaign }: { initialProducts: BrewbotProduct[]; initialCampaign: BrewbotCampaign | null }) {
+export function OwnerAdmin({ initialProducts }: { initialProducts: BrewbotProduct[] }) {
   const [section, setSection] = useState<OwnerSection>("Overview")
   const [feedback, setFeedback] = useState("")
   const { data: dashboard, error: dashboardError } = useSWR<AdminDashboardResponse>("/api/admin/dashboard", fetchAdminDashboard, {
@@ -127,16 +127,16 @@ export function OwnerAdmin({ initialProducts, initialCampaign }: { initialProduc
             {section === "Products"
               ? "The product catalog is connected to Neon. Saved changes appear on storefronts within seconds."
               : section === "Advertisements"
-                ? "Campaigns save to Neon and appear on every storefront within seconds."
+                ? "Each kiosk has its own advertisement."
                 : "Order and device summaries are not yet connected to live operational data."}
           </div>
           {feedback && <p className="ops-feedback" role="status">{feedback}</p>}
 
           {section === "Overview" && <Overview dashboard={dashboard} error={dashboardError?.message} onOpenOrders={() => setSection("Orders")} />}
           {section === "Orders" && <OrderRecords dashboard={dashboard} error={dashboardError?.message} />}
-          {section === "Products" && <ProductManager initialProducts={initialProducts} />}
+          {section === "Products" && <ProductManager initialProducts={initialProducts} devices={dashboard?.devices} />}
           {section === "Advertisements" && (
-            <AdvertisementEditor initialCampaign={initialCampaign} onFeedback={setFeedback} />
+            <Advertisements devices={dashboard?.devices} deviceError={dashboardError?.message} onFeedback={setFeedback} />
           )}
         </div>
       </section>
@@ -244,24 +244,56 @@ function readImagePreview(file: File, onRead: (image: string) => void, onError: 
   return true
 }
 
-function AdvertisementEditor({
-  initialCampaign,
-  onFeedback,
-}: {
-  initialCampaign: BrewbotCampaign | null
+function Advertisements({ devices, deviceError, onFeedback }: {
+  devices?: ActiveDevice[]
+  deviceError?: string
   onFeedback: (message: string) => void
 }) {
-  const { data, error, isLoading, mutate } = useSWR<CampaignResponse>("/api/admin/campaign", fetchCampaign, {
-    fallbackData: { campaign: initialCampaign },
+  const [selectedDevice, setSelectedDevice] = useState("")
+  const [busy, setBusy] = useState(false)
+  const deviceId = devices?.some((device) => device.deviceId === selectedDevice) ? selectedDevice : ""
+
+  function selectDevice(deviceId: string) {
+    setSelectedDevice(deviceId)
+    onFeedback("")
+  }
+
+  return (
+    <section className="ops-card ops-ad-editor" aria-labelledby="advertisement-heading">
+      <div className="ops-card-heading">
+        <h2 id="advertisement-heading">Advertisement</h2>
+      </div>
+      {deviceError && <p className="ops-error" role="alert">{deviceError}</p>}
+      <div className="ops-ad-form">
+        <label htmlFor="campaign-device">Device</label>
+        <select id="campaign-device" value={deviceId} onChange={(event) => selectDevice(event.target.value)} disabled={busy || !devices?.length}>
+          <option value="" disabled>{devices ? (devices.length ? "Select a device" : "No active devices") : "Loading devices…"}</option>
+          {devices?.map((device) => (
+            <option key={device.deviceId} value={device.deviceId}>{device.locationName} ({device.deviceId})</option>
+          ))}
+        </select>
+      </div>
+      {deviceId && <AdvertisementEditor key={deviceId} deviceId={deviceId} busy={busy} setBusy={setBusy} onFeedback={onFeedback} />}
+    </section>
+  )
+}
+
+function AdvertisementEditor({ deviceId, busy, setBusy, onFeedback }: {
+  deviceId: string
+  busy: boolean
+  setBusy: (busy: boolean) => void
+  onFeedback: (message: string) => void
+}) {
+  const campaignEndpoint = `/api/admin/campaign?deviceId=${encodeURIComponent(deviceId)}`
+  const { data, error, isLoading, mutate } = useSWR<CampaignResponse>(campaignEndpoint, fetchCampaign, {
     refreshInterval: 10000,
     revalidateOnFocus: true,
   })
-  const [headline, setHeadline] = useState(initialCampaign?.headline ?? "")
-  const [campaignCopy, setCampaignCopy] = useState(initialCampaign?.supportingText ?? "")
-  const [artworkUrl, setArtworkUrl] = useState(initialCampaign?.artworkUrl ?? "")
-  const [campaignImage, setCampaignImage] = useState(initialCampaign?.artworkUrl ?? "")
+  const [headline, setHeadline] = useState("")
+  const [campaignCopy, setCampaignCopy] = useState("")
+  const [artworkUrl, setArtworkUrl] = useState("")
+  const [campaignImage, setCampaignImage] = useState("")
   const [pendingArtwork, setPendingArtwork] = useState<File | null>(null)
-  const [busy, setBusy] = useState(false)
   const [isDirty, setIsDirty] = useState(false)
 
   useEffect(() => {
@@ -287,7 +319,7 @@ function AdvertisementEditor({
     if (pendingArtwork) formData.set("artwork", pendingArtwork)
 
     try {
-      const response = await fetch("/api/admin/campaign", { method: "PUT", body: formData })
+      const response = await fetch(campaignEndpoint, { method: "PUT", body: formData })
       const result = await response.json() as { campaign?: BrewbotCampaign; error?: string; warning?: string | null }
       if (!response.ok || !result.campaign) throw new Error(result.error ?? "Campaign could not be saved.")
       setArtworkUrl(result.campaign.artworkUrl ?? "")
@@ -295,7 +327,7 @@ function AdvertisementEditor({
       setPendingArtwork(null)
       await mutate({ campaign: result.campaign }, false)
       setIsDirty(false)
-      onFeedback(result.warning ?? "Campaign saved. Storefronts refresh the live content within seconds.")
+      onFeedback(result.warning ?? `Campaign saved for ${deviceId}.`)
     } catch (saveError) {
       onFeedback(saveError instanceof Error ? saveError.message : "Campaign could not be saved.")
     } finally {
@@ -321,13 +353,10 @@ function AdvertisementEditor({
   }
 
   return (
-    <section className="ops-card ops-ad-editor" aria-labelledby="advertisement-heading">
-      <div className="ops-card-heading">
-        <div><p className="ops-eyebrow">CUSTOMER-FACING CONTENT</p><h2 id="advertisement-heading">Advertisement</h2><p>Edit the campaign message shown beside the menu and save it to publish across kiosks.</p></div>
-      </div>
+    <>
       {error && <p className="ops-error" role="alert">{error.message}</p>}
       {isLoading && <p className="ops-empty">Loading the live campaign…</p>}
-      <div className="ops-ad-layout">
+      {data && <div className="ops-ad-layout">
         <form className="ops-ad-form" onSubmit={saveCampaign}>
           <label htmlFor="campaign-headline">Headline</label>
           <input id="campaign-headline" value={headline} maxLength={100} onChange={(event) => { setHeadline(event.target.value); setIsDirty(true) }} required />
@@ -335,7 +364,7 @@ function AdvertisementEditor({
           <textarea id="campaign-copy" rows={4} maxLength={400} value={campaignCopy} onChange={(event) => { setCampaignCopy(event.target.value); setIsDirty(true) }} />
           <label htmlFor="campaign-artwork">Campaign artwork</label>
           <input id="campaign-artwork" type="file" accept="image/avif,image/gif,image/jpeg,image/png,image/webp" onChange={(event) => selectArtwork(event.target.files?.[0])} />
-          <small className="ops-file-help">Artwork is served on kiosk storefronts. Maximum size: 4 MB.</small>
+          <small className="ops-file-help">Maximum size: 4 MB.</small>
           {campaignImage && <button className="ops-button-quiet" type="button" onClick={removeArtwork}>Remove artwork</button>}
           <button className="ops-button-primary" type="submit" disabled={busy}><Megaphone aria-hidden="true" /> {busy ? "Saving…" : "Save campaign"}</button>
         </form>
@@ -344,9 +373,9 @@ function AdvertisementEditor({
           <div className="ops-ad-image">{campaignImage ? <Image src={campaignImage} alt="Campaign artwork preview" fill sizes="(max-width: 700px) 100vw, 380px" unoptimized /> : <p className="ops-empty">No campaign artwork selected.</p>}</div>
           <strong>{headline || "No active campaign"}</strong>
           <p>{campaignCopy || "Add campaign copy to prepare a new advertisement."}</p>
-          <small className="ops-file-help">{data?.campaign ? "Currently published on the storefront." : "Save to publish this campaign."}</small>
+          <small className="ops-file-help">{data.campaign ? "Published on this kiosk." : "Save to publish this campaign."}</small>
         </div>
-      </div>
-    </section>
+      </div>}
+    </>
   )
 }

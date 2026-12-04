@@ -9,6 +9,6 @@ export const dynamic = "force-dynamic"
 
 export default async function CheckoutPage({ searchParams }: CheckoutPageProps) {
   const { product, deviceId } = await searchParams
-  const selectedProduct = await getBrewbotProduct(product)
+  const selectedProduct = await getBrewbotProduct(product, deviceId)
   return <CheckoutScreen product={selectedProduct} requestedDeviceId={deviceId} />
 }

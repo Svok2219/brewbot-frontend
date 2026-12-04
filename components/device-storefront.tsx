@@ -34,13 +34,13 @@ type DeviceStorefrontProps = {
 
 export function DeviceStorefront({ deviceId, universityName, locationName, initialProducts, initialCampaign }: DeviceStorefrontProps) {
   const router = useRouter()
-  const { data, error } = useSWR<ProductResponse>("/api/products", fetchProducts, {
+  const { data, error } = useSWR<ProductResponse>(`/api/products?deviceId=${encodeURIComponent(deviceId)}`, fetchProducts, {
     fallbackData: { products: initialProducts },
     refreshInterval: 15000,
     revalidateOnMount: false,
     revalidateOnFocus: true,
   })
-  const { data: campaignData } = useSWR<CampaignResponse>("/api/campaign", fetchCampaign, {
+  const { data: campaignData } = useSWR<CampaignResponse>(`/api/campaign?deviceId=${encodeURIComponent(deviceId)}`, fetchCampaign, {
     fallbackData: { campaign: initialCampaign },
     refreshInterval: 30000,
     revalidateOnMount: false,

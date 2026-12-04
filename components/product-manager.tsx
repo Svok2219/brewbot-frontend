@@ -6,21 +6,15 @@ import useSWR from "swr"
 import { Archive, Check, Pencil, Plus, RotateCcw, X } from "lucide-react"
 import { BEVERAGE_STOCK_LIMIT } from "@/lib/inventory"
 
-type Product = {
-  id: string
-  name: string
-  description: string
-  pricePaisa: number
-  image: string
-  stock: number
-  isActive: boolean
-  sortOrder: number
-}
+import type { BrewbotProduct } from "@/lib/products"
 
+type Product = Omit<BrewbotProduct, "updatedAt">
+type ProductDevice = { deviceId: string; locationName: string }
 type ProductResponse = { products: Product[] }
 type ProductDraft = Omit<Product, "id">
 
 const blankDraft: ProductDraft = {
+  deviceId: "",
   name: "",
   description: "",
   pricePaisa: 0,
@@ -36,7 +30,7 @@ async function fetchProducts(url: string): Promise<ProductResponse> {
   return response.json() as Promise<ProductResponse>
 }
 
-export function ProductManager({ initialProducts }: { initialProducts: Product[] }) {
+export function ProductManager({ initialProducts, devices }: { initialProducts: Product[]; devices?: ProductDevice[] }) {
   const { data, error, isLoading, mutate } = useSWR<ProductResponse>("/api/admin/products", fetchProducts, {
     fallbackData: { products: initialProducts },
     refreshInterval: 10000,
@@ -53,6 +47,7 @@ export function ProductManager({ initialProducts }: { initialProducts: Product[]
   function editProduct(product?: Product) {
     setEditingId(product?.id ?? null)
     setDraft(product ? {
+      deviceId: product.deviceId,
       name: product.name,
       description: product.description,
       pricePaisa: product.pricePaisa,
@@ -158,6 +153,19 @@ export function ProductManager({ initialProducts }: { initialProducts: Product[]
             <strong>{editingId ? "Edit product" : "New product"}</strong>
             <button type="button" className="ops-icon-action" aria-label="Cancel editing" onClick={() => { setDraft(null); setEditingId(null) }}><X aria-hidden="true" /></button>
           </div>
+          {editingId ? (
+            <label>Device<input value={draft.deviceId} readOnly /></label>
+          ) : (
+            <label>
+              Device
+              <select value={draft.deviceId} onChange={(event) => setDraft({ ...draft, deviceId: event.target.value })} required>
+                <option value="" disabled>{devices ? (devices.length ? "Select a device" : "No active devices") : "Loading devices…"}</option>
+                {devices?.map((device) => (
+                  <option key={device.deviceId} value={device.deviceId}>{device.locationName} ({device.deviceId})</option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>Product name<input value={draft.name} maxLength={120} onChange={(event) => setDraft({ ...draft, name: event.target.value })} required /></label>
           <label>Description<textarea rows={2} maxLength={1000} value={draft.description} onChange={(event) => setDraft({ ...draft, description: event.target.value })} /></label>
           <div className="ops-product-form-row">
@@ -168,7 +176,7 @@ export function ProductManager({ initialProducts }: { initialProducts: Product[]
           <label>Display order<input type="number" min="0" max="100000" step="1" value={draft.sortOrder} onChange={(event) => setDraft({ ...draft, sortOrder: Number(event.target.value) })} required /></label>
           <label className="ops-product-active"><input type="checkbox" checked={draft.isActive} onChange={(event) => setDraft({ ...draft, isActive: event.target.checked })} /> Available on storefront</label>
           <div className="ops-edit-actions">
-            <button className="ops-button-primary" type="submit" disabled={busy}><Check aria-hidden="true" /> {busy ? "Saving…" : "Save product"}</button>
+            <button className="ops-button-primary" type="submit" disabled={busy || (!editingId && !draft.deviceId)}><Check aria-hidden="true" /> {busy ? "Saving…" : "Save product"}</button>
             <button className="ops-button-quiet" type="button" onClick={() => { setDraft(null); setEditingId(null) }}>Cancel</button>
           </div>
         </form>
@@ -181,6 +189,7 @@ export function ProductManager({ initialProducts }: { initialProducts: Product[]
             <Image src={product.image || "/coffee-cup.png"} alt={`${product.name} product`} width={52} height={52} unoptimized />
             <div className="ops-product-copy">
               <strong>{product.name}</strong>
+              <span>{product.deviceId}</span>
               <span>{product.isActive ? `Stock: ${product.stock}/${BEVERAGE_STOCK_LIMIT} cups` : "Archived · hidden from storefront"}</span>
             </div>
             <strong className="ops-product-price">Tk {(product.pricePaisa / 100).toFixed(2)}</strong>
